@@ -34,7 +34,7 @@ const productsSlice = createSlice({
       })
       .addCase(fetchProducts.rejected, (state, action) => {
         state.status = 'failed';
-        state.error = action.error.message ?? 'No pudimos cargar los productos';
+        state.error = action.error.message || 'No pudimos cargar los productos';
       });
   },
 });
