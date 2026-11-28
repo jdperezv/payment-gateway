@@ -4,6 +4,7 @@ import { DataSource } from 'typeorm';
 import { CheckoutConfig } from '../application/config/checkout-config';
 import { TransactionSettlementService } from '../application/services/transaction-settlement.service';
 import { CreateTransactionUseCase } from '../application/use-cases/create-transaction.use-case';
+import { GetCheckoutFeesUseCase } from '../application/use-cases/get-checkout-fees.use-case';
 import { GetProductByIdUseCase } from '../application/use-cases/get-product-by-id.use-case';
 import { GetProductsUseCase } from '../application/use-cases/get-products.use-case';
 import { GetTransactionUseCase } from '../application/use-cases/get-transaction.use-case';
@@ -14,6 +15,7 @@ import { PaymentGatewayPort } from '../domain/ports/payment-gateway.port';
 import { ProductRepositoryPort } from '../domain/ports/product.repository.port';
 import { TransactionRepositoryPort } from '../domain/ports/transaction.repository.port';
 import { UnitOfWorkPort } from '../domain/ports/unit-of-work.port';
+import { CheckoutController } from './adapters/inbound/http/controllers/checkout.controller';
 import { HealthController } from './adapters/inbound/http/controllers/health.controller';
 import { ProductsController } from './adapters/inbound/http/controllers/products.controller';
 import { TransactionsController } from './adapters/inbound/http/controllers/transactions.controller';
@@ -32,8 +34,19 @@ type Env = ConfigService<EnvironmentVariables, true>;
  * con sus adaptadores concretos. El dominio y la aplicación no conocen NestJS.
  */
 @Module({
-  controllers: [ProductsController, TransactionsController, HealthController],
+  controllers: [
+    ProductsController,
+    TransactionsController,
+    CheckoutController,
+    HealthController,
+  ],
   providers: [
+    {
+      provide: GetCheckoutFeesUseCase,
+      inject: [CheckoutConfig],
+      useFactory: (config: CheckoutConfig) =>
+        new GetCheckoutFeesUseCase(config),
+    },
     // ---- Adaptadores de salida ----
     {
       provide: ProductRepositoryPort,
