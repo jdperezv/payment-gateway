@@ -32,3 +32,5 @@ infra/*.tfstate
 infra/*.tfstate.*
 infra/terraform.tfvars
 build/
+infra/tfplan
+infra/*.tfplan
