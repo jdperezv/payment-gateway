@@ -80,6 +80,11 @@ export class TransactionResponseDto {
   }
 }
 
+export class CheckoutFeesResponseDto {
+  @ApiProperty({ example: 300000 }) baseFeeInCents!: number;
+  @ApiProperty({ example: 1000000 }) deliveryFeeInCents!: number;
+}
+
 export class ErrorResponseDto {
   @ApiProperty({ example: 409 }) statusCode!: number;
   @ApiProperty({ example: 'INSUFFICIENT_STOCK' }) error!: string;

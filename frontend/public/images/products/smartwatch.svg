@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360" role="img" aria-label="Reloj inteligente">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#dcfce7"/><stop offset="1" stop-color="#a7f3d0"/></linearGradient>
+    <linearGradient id="screen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#312e81"/><stop offset="1" stop-color="#0f172a"/></linearGradient>
+  </defs>
+  <rect width="480" height="360" fill="url(#bg)"/>
+  <circle cx="240" cy="180" r="130" fill="#fff" opacity=".35"/>
+  <rect x="200" y="30" width="80" height="300" rx="26" fill="#134e4a"/>
+  <rect x="168" y="100" width="144" height="160" rx="40" fill="#0f172a"/>
+  <rect x="180" y="112" width="120" height="136" rx="30" fill="url(#screen)"/>
+  <rect x="312" y="150" width="10" height="34" rx="5" fill="#0f172a"/>
+  <circle cx="240" cy="180" r="38" fill="none" stroke="#34d399" stroke-width="7" stroke-dasharray="180 240" stroke-linecap="round" transform="rotate(-90 240 180)"/>
+  <circle cx="240" cy="180" r="26" fill="none" stroke="#818cf8" stroke-width="6" stroke-dasharray="100 200" stroke-linecap="round" transform="rotate(-90 240 180)"/>
+  <circle cx="240" cy="180" r="5" fill="#fff"/>
+  <ellipse cx="240" cy="335" rx="110" ry="9" fill="#134e4a" opacity=".12"/>
+</svg>
