@@ -24,3 +24,11 @@ Thumbs.db
 
 # Configuración local del editor/asistente
 .claude/
+
+# Despliegue (Terraform y paquetes)
+infra/.terraform/
+infra/.build/
+infra/*.tfstate
+infra/*.tfstate.*
+infra/terraform.tfvars
+build/

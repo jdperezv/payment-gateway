@@ -1,0 +1,13 @@
+# Copia este archivo como terraform.tfvars y completa las llaves del sandbox.
+# terraform.tfvars está en .gitignore: nunca se sube al repositorio.
+
+aws_region   = "us-east-1"
+project_name = "checkout-flow"
+
+payment_gateway_url              = "https://api-sandbox.example.com/v1"
+payment_gateway_public_key       = "pub_test_xxxxxxxxxxxxxxxx"
+payment_gateway_private_key      = "prv_test_xxxxxxxxxxxxxxxx"
+payment_gateway_integrity_secret = "test_integrity_xxxxxxxxxxxxxxxx"
+
+base_fee_in_cents     = 300000
+delivery_fee_in_cents = 1000000
