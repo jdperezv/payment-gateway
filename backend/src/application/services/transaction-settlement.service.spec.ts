@@ -5,6 +5,7 @@ import {
   mockDeliveries,
   mockGateway,
   mockProducts,
+  mockSalesMetrics,
   mockTransactions,
 } from '../../__tests__/fixtures';
 import { DomainErrors } from '../../domain/errors/domain-error';
@@ -32,10 +33,15 @@ describe('TransactionSettlementService', () => {
       deliveries: mockDeliveries(),
     };
     const unitOfWork = fakeUnitOfWork(txRepos);
+    const products = mockProducts();
+    products.findById.mockResolvedValue(ok(aProduct()));
+    const salesMetrics = mockSalesMetrics();
     const service = new TransactionSettlementService(
       transactions,
       gateway,
       unitOfWork,
+      products,
+      salesMetrics,
     );
 
     const echoUpdate = (_id: string, changes: TransactionChanges) =>
@@ -49,8 +55,87 @@ describe('TransactionSettlementService', () => {
       Promise.resolve(ok({ id: 'delivery-1', ...delivery })),
     );
 
-    return { transactions, gateway, txRepos, unitOfWork, service };
+    return {
+      transactions,
+      gateway,
+      txRepos,
+      unitOfWork,
+      products,
+      salesMetrics,
+      service,
+    };
   };
+
+  describe('sales metrics', () => {
+    it('publishes an approved sale with the product name', async () => {
+      const { service, salesMetrics } = setup();
+
+      // Se publica la transacción tal como quedó guardada (la que devuelve el update).
+      await service.settle(aTransaction(), payment('APPROVED'));
+
+      expect(salesMetrics.recordSettlement).toHaveBeenCalledWith({
+        reference: 'CHK-REF-1',
+        status: 'APPROVED',
+        productId: 'product-1',
+        productName: 'Parlante',
+        quantity: 1,
+        totalInCents: 17_290_000,
+        currency: 'COP',
+        cardBrand: null,
+      });
+    });
+
+    it('publishes declined sales too', async () => {
+      const { service, salesMetrics } = setup();
+
+      await service.settle(aTransaction(), payment('DECLINED'));
+
+      expect(salesMetrics.recordSettlement).toHaveBeenCalledWith(
+        expect.objectContaining({ status: 'DECLINED' }),
+      );
+    });
+
+    it('falls back to the product id when the product cannot be read', async () => {
+      const { service, salesMetrics, products } = setup();
+      products.findById.mockResolvedValue(
+        err(DomainErrors.persistence('db down')),
+      );
+
+      await service.settle(aTransaction(), payment('DECLINED'));
+
+      expect(salesMetrics.recordSettlement).toHaveBeenCalledWith(
+        expect.objectContaining({ productName: 'product-1' }),
+      );
+    });
+
+    it('does not publish while the payment is still PENDING', async () => {
+      const { service, salesMetrics } = setup();
+
+      await service.settle(aTransaction(), payment('PENDING'));
+
+      expect(salesMetrics.recordSettlement).not.toHaveBeenCalled();
+    });
+
+    it('does not publish when the settlement fails', async () => {
+      const { service, salesMetrics, txRepos } = setup();
+      txRepos.deliveries.create.mockResolvedValue(
+        err(DomainErrors.persistence('insert failed')),
+      );
+
+      await service.settle(aTransaction(), payment('APPROVED'));
+
+      expect(salesMetrics.recordSettlement).not.toHaveBeenCalled();
+    });
+
+    it('never publishes a transaction that stayed PENDING', async () => {
+      const { service, salesMetrics, transactions } = setup();
+      transactions.update.mockResolvedValue(ok(aTransaction()));
+
+      await service.settle(aTransaction(), payment('ERROR'));
+
+      expect(salesMetrics.recordSettlement).not.toHaveBeenCalled();
+    });
+  });
 
   describe('settle', () => {
     it('leaves a PENDING payment untouched', async () => {

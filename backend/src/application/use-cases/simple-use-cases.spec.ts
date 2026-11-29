@@ -4,6 +4,7 @@ import {
   checkoutConfig,
   mockGateway,
   mockProducts,
+  mockSalesMetrics,
   mockTransactions,
 } from '../../__tests__/fixtures';
 import { DomainErrors } from '../../domain/errors/domain-error';
@@ -91,9 +92,13 @@ describe('GetTransactionUseCase', () => {
   it('works with a real settlement service for non-pending transactions', async () => {
     const transactions = mockTransactions();
     const gateway = mockGateway();
-    const settlement = new TransactionSettlementService(transactions, gateway, {
-      run: jest.fn(),
-    });
+    const settlement = new TransactionSettlementService(
+      transactions,
+      gateway,
+      { run: jest.fn() },
+      mockProducts(),
+      mockSalesMetrics(),
+    );
     const approved = aTransaction({ status: 'APPROVED' });
     transactions.findById.mockResolvedValue(ok(approved));
 
