@@ -6,6 +6,7 @@ import { CustomerRepositoryPort } from '../domain/ports/customer.repository.port
 import { DeliveryRepositoryPort } from '../domain/ports/delivery.repository.port';
 import { PaymentGatewayPort } from '../domain/ports/payment-gateway.port';
 import { ProductRepositoryPort } from '../domain/ports/product.repository.port';
+import { SalesMetricsPort } from '../domain/ports/sales-metrics.port';
 import { TransactionRepositoryPort } from '../domain/ports/transaction.repository.port';
 import {
   TransactionalRepositories,
@@ -92,6 +93,10 @@ export const mockGateway = (): jest.Mocked<PaymentGatewayPort> => ({
   tokenizeCard: jest.fn(),
   createPayment: jest.fn(),
   getPayment: jest.fn(),
+});
+
+export const mockSalesMetrics = (): jest.Mocked<SalesMetricsPort> => ({
+  recordSettlement: jest.fn(),
 });
 
 /** Unidad de trabajo falsa que ejecuta el trabajo con los repositorios dados. */

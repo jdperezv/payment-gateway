@@ -269,7 +269,7 @@ Validador de tarjeta (Luhn, rangos Visa/MasterCard), reducers, thunks, persisten
 ## Seguridad
 
 - **Datos de tarjeta**: el número completo y el CVC solo viajan por HTTPS hacia el backend, que los tokeniza en la pasarela. No se guardan en base de datos, logs ni `localStorage`.
-- **HTTPS** obligatorio (CloudFront redirige HTTP → HTTPS, TLS 1.2+). TLS forzado también hacia RDS.
+- **HTTPS** obligatorio: CloudFront redirige HTTP → HTTPS y envía HSTS con *preload*. Con el certificado por defecto de CloudFront la versión mínima de TLS la fija AWS (TLSv1); forzar TLS 1.2 requiere un dominio propio con certificado de ACM. TLS forzado también hacia RDS.
 - **Cabeceras de seguridad** (OWASP): `Strict-Transport-Security` (preload), `Content-Security-Policy` estricta, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`. Evaluadas con [Mozilla Observatory](https://developer.mozilla.org/en-US/observatory).
 - **Validación estricta** de entrada con `class-validator` (`whitelist` + `forbidNonWhitelisted`).
 - **Rate limiting**: 100 solicitudes/min por IP y 10/min en el endpoint de pago.
@@ -290,6 +290,7 @@ Toda la infraestructura está en [`infra/`](infra) (Terraform):
 | **Lambda** (Node 22, arm64) | API NestJS vía Function URL |
 | **RDS PostgreSQL 16** | `db.t4g.micro`, cifrado, TLS obligatorio |
 | **CloudWatch Logs** | logs de la API (14 días) |
+| **CloudWatch Dashboard + alarmas** | monitoreo de ventas e ingresos (ver abajo) |
 
 ```bash
 # 1. Credenciales de AWS configuradas (aws configure) y Docker corriendo
@@ -300,6 +301,32 @@ pwsh scripts/deploy.ps1
 ```
 
 Para borrar todo: `terraform -chdir=infra destroy`.
+
+### Monitoreo de ventas
+
+Cada transacción que llega a su estado final (aprobada, rechazada, anulada o con error) se publica con un puerto propio, `SalesMetricsPort`. Su adaptador escribe una línea JSON en formato [CloudWatch Embedded Metric Format](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch_Embedded_Metric_Format.html). CloudWatch la convierte en métricas del namespace `CheckoutFlow/Sales` sin llamadas extra a la API, y la misma línea se consulta con Logs Insights.
+
+| Métrica | Qué cuenta |
+|---|---|
+| `SalesApproved` | ventas aprobadas |
+| `SalesDeclined` | pagos rechazados |
+| `SalesFailed` | pagos con error o anulados |
+| `UnitsSold` | unidades vendidas (solo aprobadas) |
+| `RevenueCOP` | ingresos en COP (solo aprobadas) |
+
+El dashboard `checkout-flow-ventas` (`terraform -chdir=infra output sales_dashboard_url`) muestra:
+- el resumen del periodo;
+- las ventas y los ingresos por hora;
+- la tasa de aprobación;
+- las ventas por producto;
+- las últimas transacciones;
+- la salud de la API.
+
+Hay dos alarmas:
+- más del 50% de los pagos de la última hora rechazados o fallidos (con al menos 5 intentos);
+- 5 o más errores de la API en 5 minutos.
+
+Si se define `alarm_email` en `terraform.tfvars`, las alarmas llegan por correo.
 
 ---
 

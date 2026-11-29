@@ -57,6 +57,12 @@ variable "db_instance_class" {
   default     = "db.t4g.micro"
 }
 
+variable "alarm_email" {
+  description = "Correo que recibe las alarmas de ventas y errores (vacío = sin notificaciones por correo)"
+  type        = string
+  default     = ""
+}
+
 variable "lambda_package_path" {
   description = "Carpeta con el backend compilado y sus dependencias de producción"
   type        = string

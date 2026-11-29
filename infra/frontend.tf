@@ -178,8 +178,9 @@ resource "aws_cloudfront_distribution" "main" {
   }
 
   viewer_certificate {
+    # Con el certificado por defecto (*.cloudfront.net) AWS fija la versión mínima en TLSv1
+    # e ignora minimum_protocol_version. Forzar TLS 1.2 requiere un dominio propio con ACM.
     cloudfront_default_certificate = true
-    minimum_protocol_version       = "TLSv1.2_2021"
   }
 }
 

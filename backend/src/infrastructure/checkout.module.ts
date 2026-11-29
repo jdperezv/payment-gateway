@@ -11,6 +11,8 @@ import { GetTransactionUseCase } from '../application/use-cases/get-transaction.
 import { ProcessPaymentUseCase } from '../application/use-cases/process-payment.use-case';
 import { CustomerRepositoryPort } from '../domain/ports/customer.repository.port';
 import { DeliveryRepositoryPort } from '../domain/ports/delivery.repository.port';
+import { SalesMetricsPort } from '../domain/ports/sales-metrics.port';
+import { CloudWatchEmfSalesMetricsAdapter } from './adapters/outbound/metrics/cloudwatch-emf-sales-metrics.adapter';
 import { PaymentGatewayPort } from '../domain/ports/payment-gateway.port';
 import { ProductRepositoryPort } from '../domain/ports/product.repository.port';
 import { TransactionRepositoryPort } from '../domain/ports/transaction.repository.port';
@@ -75,6 +77,10 @@ type Env = ConfigService<EnvironmentVariables, true>;
       useFactory: (ds: DataSource) => new TypeOrmUnitOfWork(ds),
     },
     {
+      provide: SalesMetricsPort,
+      useFactory: () => new CloudWatchEmfSalesMetricsAdapter(),
+    },
+    {
       provide: PaymentGatewayPort,
       inject: [ConfigService],
       useFactory: (env: Env) =>
@@ -106,12 +112,27 @@ type Env = ConfigService<EnvironmentVariables, true>;
     // ---- Aplicación ----
     {
       provide: TransactionSettlementService,
-      inject: [TransactionRepositoryPort, PaymentGatewayPort, UnitOfWorkPort],
+      inject: [
+        TransactionRepositoryPort,
+        PaymentGatewayPort,
+        UnitOfWorkPort,
+        ProductRepositoryPort,
+        SalesMetricsPort,
+      ],
       useFactory: (
         transactions: TransactionRepositoryPort,
         gateway: PaymentGatewayPort,
         uow: UnitOfWorkPort,
-      ) => new TransactionSettlementService(transactions, gateway, uow),
+        products: ProductRepositoryPort,
+        salesMetrics: SalesMetricsPort,
+      ) =>
+        new TransactionSettlementService(
+          transactions,
+          gateway,
+          uow,
+          products,
+          salesMetrics,
+        ),
     },
     {
       provide: GetProductsUseCase,
