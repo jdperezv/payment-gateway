@@ -5,6 +5,8 @@ import {
   GatewayPayment,
   PaymentGatewayPort,
 } from '../../domain/ports/payment-gateway.port';
+import { ProductRepositoryPort } from '../../domain/ports/product.repository.port';
+import { SalesMetricsPort } from '../../domain/ports/sales-metrics.port';
 import { TransactionRepositoryPort } from '../../domain/ports/transaction.repository.port';
 import { UnitOfWorkPort } from '../../domain/ports/unit-of-work.port';
 import { AsyncResult, Result, err, ok } from '../../domain/shared/result';
@@ -17,29 +19,53 @@ export const STOCK_EXHAUSTED_AFTER_APPROVAL_MESSAGE =
  * - APPROVED: descuenta stock, aprueba la transacción y asigna la entrega (atómico).
  * - DECLINED / VOIDED / ERROR: solo actualiza el estado.
  * - PENDING: no cambia nada; se volverá a sincronizar después.
+ * Cada estado final se publica como métrica de ventas.
  */
 export class TransactionSettlementService {
   constructor(
     private readonly transactions: TransactionRepositoryPort,
     private readonly paymentGateway: PaymentGatewayPort,
     private readonly unitOfWork: UnitOfWorkPort,
+    private readonly products: ProductRepositoryPort,
+    private readonly salesMetrics: SalesMetricsPort,
   ) {}
 
   settle(
     transaction: Transaction,
     payment: GatewayPayment,
   ): Promise<Result<Transaction, DomainError>> {
-    switch (payment.status) {
-      case 'PENDING':
-        return Promise.resolve(ok(transaction));
-      case 'APPROVED':
-        return this.settleApproved(transaction, payment);
-      default:
-        return this.transactions.update(transaction.id, {
-          status: payment.status,
-          statusMessage: payment.statusMessage,
-        });
+    if (payment.status === 'PENDING') {
+      return Promise.resolve(ok(transaction));
     }
+    const settled =
+      payment.status === 'APPROVED'
+        ? this.settleApproved(transaction, payment)
+        : this.transactions.update(transaction.id, {
+            status: payment.status,
+            statusMessage: payment.statusMessage,
+          });
+    return AsyncResult.from(settled)
+      .map((final) => this.publishSale(final))
+      .toPromise();
+  }
+
+  /** Registra la venta ya liquidada. Nunca falla: el nombre del producto es opcional. */
+  private async publishSale(transaction: Transaction): Promise<Transaction> {
+    if (transaction.status === 'PENDING') {
+      return transaction;
+    }
+    const product = await this.products.findById(transaction.productId);
+    this.salesMetrics.recordSettlement({
+      reference: transaction.reference,
+      status: transaction.status,
+      productId: transaction.productId,
+      productName: product.isOk() ? product.value.name : transaction.productId,
+      quantity: transaction.quantity,
+      totalInCents: transaction.totalInCents,
+      currency: transaction.currency,
+      cardBrand: transaction.cardBrand,
+    });
+    return transaction;
   }
 
   /**
