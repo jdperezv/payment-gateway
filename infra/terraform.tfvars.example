@@ -11,3 +11,6 @@ payment_gateway_integrity_secret = "test_integrity_xxxxxxxxxxxxxxxx"
 
 base_fee_in_cents     = 300000
 delivery_fee_in_cents = 1000000
+
+# Opcional: correo que recibe las alarmas (AWS envía un correo para confirmar la suscripción)
+alarm_email = ""
